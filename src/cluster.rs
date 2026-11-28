@@ -19,8 +19,13 @@ struct MintTokenRequest<'a> {
 /// `src/routes/clusters.ts` on the server side.
 #[derive(serde::Deserialize)]
 struct MintTokenResponse {
+    /// The install endpoint. It never carries the token
     #[serde(rename = "installUrl")]
     install_url: String,
+    /// The single-use install token, sent as an `Authorization: Bearer`
+    /// header. Absent from an older API, whose `installUrl` embedded it
+    #[serde(default)]
+    token: Option<String>,
     #[serde(rename = "expiresAt")]
     expires_at: String,
     instructions: String,
@@ -283,8 +288,19 @@ fn install_url_with_registry(base: &str, registry: Option<&str>, insecure: bool)
     )
 }
 
-/// Mint an install token and print its URL + instructions. The signed,
-/// single-use URL is the only install path: there is no public static
+/// The `curl | kubectl apply` command that redeems an install token at `url`.
+/// The token travels in an `Authorization` header so it never lands in a URL
+/// (access logs, proxies, pasted links); without one (an older API that put it
+/// in the URL) the URL is fetched as is.
+fn install_command(url: &str, token: Option<&str>) -> String {
+    token.map_or_else(
+        || format!("curl -sSfL '{url}' | kubectl apply -f -"),
+        |tok| format!("curl -sSfL -H 'Authorization: Bearer {tok}' '{url}' | kubectl apply -f -"),
+    )
+}
+
+/// Mint an install token and print the install endpoint + instructions. The
+/// single-use token is the only install path: there is no public static
 /// bundle to fall back to.
 async fn mint_and_print(
     cluster_name: Option<&str>,
@@ -297,7 +313,7 @@ async fn mint_and_print(
     let install_url = install_url_with_registry(&minted.install_url, registry, registry_insecure);
     println!(
         "{} {}):",
-        "Install URL (single-use, expires".bold(),
+        "Install endpoint (token single-use, expires".bold(),
         minted.expires_at.bold()
     );
     println!("  {}", install_url.cyan());
@@ -323,7 +339,7 @@ fractal-registry-credentials --docker-server={host} --docker-username=<user> \
     if registry.is_some() {
         println!(
             "  {}",
-            format!("curl -sSfL '{install_url}' | kubectl apply -f -").dimmed()
+            install_command(&install_url, minted.token.as_deref()).dimmed()
         );
     } else {
         for line in minted.instructions.lines() {
@@ -569,7 +585,7 @@ fn clear_saved_transport(path: &Path) -> Result<Option<String>> {
 #[cfg(test)]
 mod tests {
     use super::{
-        NOT_LOGGED_IN, clear_saved_transport, install_url_with_registry,
+        NOT_LOGGED_IN, clear_saved_transport, install_command, install_url_with_registry,
         resolve_kubeconfig_path_inner,
     };
     use crate::config::{AuthConfig, Config};
@@ -646,6 +662,41 @@ mod tests {
             install_url_with_registry("https://api/v1/install/tok", Some("r.io/o"), true),
             "https://api/v1/install/tok?registry=r.io/o&registryInsecure=true"
         );
+    }
+
+    #[test]
+    fn install_command_sends_the_token_in_a_header_not_the_url() {
+        let cmd = install_command(
+            "https://api/v1/install?registry=r.io/o&registryInsecure=false",
+            Some("tok123"),
+        );
+        assert_eq!(
+            cmd,
+            "curl -sSfL -H 'Authorization: Bearer tok123' \
+'https://api/v1/install?registry=r.io/o&registryInsecure=false' | kubectl apply -f -"
+        );
+    }
+
+    #[test]
+    fn install_command_without_a_token_fetches_the_url_as_is() {
+        assert_eq!(
+            install_command("https://api/v1/install/tok", None),
+            "curl -sSfL 'https://api/v1/install/tok' | kubectl apply -f -"
+        );
+    }
+
+    #[test]
+    fn mint_response_reads_the_token_and_tolerates_its_absence() {
+        let with: super::MintTokenResponse = serde_json::from_str(
+            r#"{"installUrl":"https://api/v1/install","token":"t","expiresAt":"x","instructions":"i"}"#,
+        )
+        .unwrap();
+        assert_eq!(with.token.as_deref(), Some("t"));
+        let without: super::MintTokenResponse = serde_json::from_str(
+            r#"{"installUrl":"https://api/v1/install/t","expiresAt":"x","instructions":"i"}"#,
+        )
+        .unwrap();
+        assert!(without.token.is_none());
     }
 
     #[test]
