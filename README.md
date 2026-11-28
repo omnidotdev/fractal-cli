@@ -122,7 +122,7 @@ Hosted-only options:
 ## Quick Start (BYOC / kube)
 
 ```sh
-# log in first: the operator install URL is minted for your account
+# log in first: the operator install token is minted for your account
 fractal login
 
 # onboard your cluster; this also sets the transport to kube on this machine
@@ -269,8 +269,8 @@ The config file (see [Credential precedence](#credential-precedence) for its pat
 `fractal cluster connect` onboards a Kubernetes cluster to Fractal. It:
 
 1. Resolves your kubeconfig (from `--kubeconfig`, then `KUBECONFIG`, then `~/.kube/config`), validates it, and sanity-pings the apiserver to confirm connectivity and report reachable nodes.
-2. Mints a single-use install token from the control-plane API and prints a signed install URL. This needs a credential, so run `fractal login` (or set `FRACTAL_API_TOKEN`) first; without one, `cluster connect` stops and tells you to log in.
-3. Prints the `curl ... | kubectl apply -f -` command that installs the fractal-operator into the `fractal-system` namespace.
+2. Mints a single-use install token from the control-plane API. This needs a credential, so run `fractal login` (or set `FRACTAL_API_TOKEN`) first; without one, `cluster connect` stops and tells you to log in.
+3. Prints the `curl -H "Authorization: Bearer <token>" ... | kubectl apply -f -` command that installs the fractal-operator into the `fractal-system` namespace. The token travels in the header, never in the URL, and installs one cluster only.
 4. Saves `transport = "kube"` in the CLI config, so later commands on this machine use your kubeconfig even if you also log in.
 
 ```sh
