@@ -5,9 +5,10 @@ name: Release 🏗️
 # `cli-v<run-number>` (see the install section of the README).
 #
 # This crate has `fractal-operator = { path = "../fractal-operator" }`, so the
-# build checks out the private fractal-operator repo (via the org-wide GH_PAT)
-# as a sibling directory to resolve that path dependency, matching the on-disk
-# monorepo layout.
+# build checks out the private fractal-operator repo (with a short-lived,
+# read-only token from the Omni CI Reader GitHub App, whose org secrets infra
+# publishes) as a sibling directory to resolve that path dependency, matching
+# the on-disk monorepo layout.
 
 on:
   push:
@@ -45,12 +46,22 @@ jobs:
         with:
           path: fractal-cli
 
+      - name: Mint a private dependency token
+        id: deps-token
+        uses: actions/create-github-app-token@64ab729a6294000f5aa4a4bc0b73d1f32bc45510 # v3.3.0
+        with:
+          client-id: ${{ secrets.CI_READER_APP_CLIENT_ID }}
+          private-key: ${{ secrets.CI_READER_APP_PRIVATE_KEY }}
+          owner: omnidotdev
+          repositories: fractal-operator
+          permission-contents: read
+
       - name: Checkout operator (sibling path dependency)
         uses: actions/checkout@v4
         with:
           repository: omnidotdev/fractal-operator
           ref: master
-          token: ${{ secrets.GH_PAT }}
+          token: ${{ steps.deps-token.outputs.token }}
           path: fractal-operator
 
       - uses: dtolnay/rust-toolchain@stable
