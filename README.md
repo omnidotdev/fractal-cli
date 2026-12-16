@@ -264,9 +264,9 @@ fractal deploy --project myproject --service my-api
 
 The config file (see [Credential precedence](#credential-precedence) for its path) can also hold `transport = "api" | "kube"` and `api_url = "..."` at the top level.
 
-## Self-hosting: connect a cluster
+## Bring your own cluster (BYOC)
 
-`fractal cluster connect` onboards a Kubernetes cluster to Fractal. It:
+With BYOC, the Fractal operator runs in your Kubernetes cluster while Omni's control plane manages it. `fractal cluster connect` onboards a Kubernetes cluster to Fractal. It:
 
 1. Resolves your kubeconfig (from `--kubeconfig`, then `KUBECONFIG`, then `~/.kube/config`), validates it, and sanity-pings the apiserver to confirm connectivity and report reachable nodes.
 2. Mints a single-use install token from the control-plane API. This needs a credential, so run `fractal login` (or set `FRACTAL_API_TOKEN`) first; without one, `cluster connect` stops and tells you to log in.
