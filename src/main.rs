@@ -433,12 +433,12 @@ enum TokensCommands {
         #[arg(long)]
         expires_in_days: Option<i64>,
     },
-    /// Revoke a token (kept for audit)
+    /// Revoke a token (it stops working at once)
     Revoke {
         /// Token label
         name: String,
     },
-    /// Permanently delete a token CR (audit trail goes with it; prefer revoke)
+    /// Permanently delete a token CR (revoked and expired tokens are deleted a week later anyway)
     Delete {
         /// Token label
         name: String,
@@ -639,7 +639,7 @@ const fn hosted_gap(command: &Commands) -> Option<(&'static str, &'static str)> 
             action: TokensCommands::Delete { .. },
         } => (
             "tokens delete",
-            "run `fractal tokens revoke`, which keeps an audit trail",
+            "run `fractal tokens revoke`, which deletes the token",
         ),
         _ => return None,
     })

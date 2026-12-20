@@ -231,8 +231,8 @@ pub async fn revoke_token(label: &str) -> Result<()> {
     Ok(())
 }
 
-/// Delete a token CR outright. Prefer `revoke` (preserves audit trail);
-/// this is for cleanup of already-revoked or expired tokens.
+/// Delete a token CR outright. Prefer `revoke`: fractal-api deletes tokens a
+/// week after they are revoked or expire, so this only clears one sooner.
 ///
 /// # Errors
 ///
