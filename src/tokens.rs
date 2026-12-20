@@ -231,8 +231,9 @@ pub async fn revoke_token(label: &str) -> Result<()> {
     Ok(())
 }
 
-/// Delete a token CR outright. Prefer `revoke`: fractal-api deletes tokens a
-/// week after they are revoked or expire, so this only clears one sooner.
+/// Delete a token CR outright. On the hosted API, revoke already deletes. Over
+/// the kube transport, revoke only marks the token revoked and nothing purges
+/// it later, so this is how a revoked or expired token leaves the cluster.
 ///
 /// # Errors
 ///

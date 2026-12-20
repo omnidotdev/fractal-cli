@@ -429,7 +429,8 @@ enum TokensCommands {
         /// workspace-wide access. Can be specified multiple times.
         #[arg(long = "scope", value_name = "PROJECT")]
         scopes: Vec<String>,
-        /// Token lifetime in days. Omit for never-expires.
+        /// Token lifetime in days. Omit for 90 days on the hosted API, or a
+        /// token that never expires over the kube transport.
         #[arg(long)]
         expires_in_days: Option<i64>,
     },
@@ -438,7 +439,7 @@ enum TokensCommands {
         /// Token label
         name: String,
     },
-    /// Permanently delete a token CR (revoked and expired tokens are deleted a week later anyway)
+    /// Permanently delete a token CR (kube transport only; on the hosted API, revoke already deletes)
     Delete {
         /// Token label
         name: String,
