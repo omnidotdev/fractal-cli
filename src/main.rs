@@ -429,8 +429,9 @@ enum TokensCommands {
         /// workspace-wide access. Can be specified multiple times.
         #[arg(long = "scope", value_name = "PROJECT")]
         scopes: Vec<String>,
-        /// Token lifetime in days. Omit for 90 days on the hosted API, or a
-        /// token that never expires over the kube transport.
+        /// Token lifetime in days (at most 365 on the hosted API). Omit for 90
+        /// days on the hosted API, or a token that never expires over the kube
+        /// transport.
         #[arg(long)]
         expires_in_days: Option<i64>,
     },
